@@ -13,6 +13,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { NotificationSettings } from "@/components/notification-settings";
 import { clearLocalData, getServerSnapshot, getSnapshot, saveSettings, subscribe } from "@/lib/store";
 import type { RutSettings, Settings } from "@/lib/types";
 
@@ -27,7 +28,9 @@ export function SettingsScreen() {
     settings.rut.peakEnd <= settings.rut.postEnd;
 
   async function patch(next: Partial<Settings>) {
-    await saveSettings({ ...settings, ...next });
+    // Read the latest snapshot so two quick taps don't overwrite each other
+    // with the settings from the render that started the first tap.
+    await saveSettings({ ...getSnapshot().settings, ...next });
   }
 
   async function patchRut(next: Partial<RutSettings>) {
@@ -39,7 +42,7 @@ export function SettingsScreen() {
       <header>
         <h1 className="font-heading text-4xl tracking-tight">Settings</h1>
         <p className="mt-1 text-muted-foreground">
-          Stored on this phone. Nothing is sent to an account.
+          Stored on this phone. Stands and hunts stay here. If notifications are on, the hunting area and alert preferences are saved with this phone so the evening check can run.
         </p>
       </header>
 
@@ -55,6 +58,8 @@ export function SettingsScreen() {
           To drop the pin on a map, open Stands and choose Move hunting area.
         </p>
       </section>
+
+      <NotificationSettings settings={settings} onChange={(next) => void patch(next)} />
 
       <section className="rounded-xl bg-card p-4 ring-1 ring-foreground/10">
         <h2 className="font-heading text-2xl">Legal shooting light</h2>
@@ -119,7 +124,7 @@ export function SettingsScreen() {
       <section className="rounded-xl bg-card p-4 ring-1 ring-foreground/10">
         <h2 className="font-heading text-2xl">On this phone</h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          {app.stands.length} stands · {app.hunts.length} logged sits. Clearing removes them. It does not touch the forecast.
+          {app.stands.length} stands · {app.hunts.length} logged sits. Clearing removes them and turns off notifications on this phone. It does not touch the forecast.
         </p>
         <Button type="button" variant="destructive" className="mt-3 h-11" onClick={() => setClearOpen(true)}>
           Clear local data

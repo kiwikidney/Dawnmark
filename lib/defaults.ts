@@ -1,4 +1,4 @@
-import type { Settings } from "@/lib/types";
+import type { Settings, WeekdayIndex } from "@/lib/types";
 
 export const DEFAULT_LOCATION = {
   name: "Stephenville, TX",
@@ -24,6 +24,9 @@ export function defaultSettings(year = 2026): Settings {
       postEnd: `${year}-12-08`,
     },
     theme: "dark",
+    huntingDays: [0, 5, 6],
+    notifyIncludeGood: false,
+    notifyColdFronts: true,
   };
 }
 
@@ -49,6 +52,9 @@ export function mergeSettings(raw: unknown): Settings {
       postEnd: isIsoDate(rut.postEnd) ? rut.postEnd : defaults.rut.postEnd,
     },
     theme: record.theme === "light" ? "light" : "dark",
+    huntingDays: normalizeHuntingDays(record.huntingDays),
+    notifyIncludeGood: record.notifyIncludeGood === true,
+    notifyColdFronts: typeof record.notifyColdFronts === "boolean" ? record.notifyColdFronts : true,
   };
 }
 
@@ -60,4 +66,16 @@ function clampNumber(value: unknown, min: number, max: number, fallback: number)
 
 function isIsoDate(value: unknown): value is string {
   return typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value);
+}
+
+/** Friday, Saturday, Sunday when the saved value is missing or junk. An explicit empty list is kept. */
+function normalizeHuntingDays(value: unknown): WeekdayIndex[] {
+  if (!Array.isArray(value)) return [0, 5, 6];
+  const days = new Set<WeekdayIndex>();
+  for (const day of value) {
+    if (typeof day === "number" && Number.isInteger(day) && day >= 0 && day <= 6) {
+      days.add(day as WeekdayIndex);
+    }
+  }
+  return [...days].sort((a, b) => a - b);
 }

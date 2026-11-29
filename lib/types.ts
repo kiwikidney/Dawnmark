@@ -12,6 +12,9 @@ export type CompassId = "N" | "NE" | "E" | "SE" | "S" | "SW" | "W" | "NW";
 
 export type ThemeChoice = "dark" | "light";
 
+/** 0 is Sunday, matching `Date` and the hunting-area calendar. */
+export type WeekdayIndex = 0 | 1 | 2 | 3 | 4 | 5 | 6;
+
 export type Location = {
   name: string;
   latitude: number;
@@ -36,6 +39,15 @@ export type Settings = {
   minutesAfterSunset: number;
   rut: RutSettings;
   theme: ThemeChoice;
+  /**
+   * Weekdays Luke can hunt. Alerts for a strong day fire only on these.
+   * Default is Friday, Saturday, and Sunday.
+   */
+  huntingDays: WeekdayIndex[];
+  /** Also notify for Good days. Excellent days always notify. Default off. */
+  notifyIncludeGood: boolean;
+  /** Cold-front and sharp cool-down alerts. Default on. */
+  notifyColdFronts: boolean;
 };
 
 export type Stand = {

@@ -1,4 +1,5 @@
 import { defaultSettings, mergeSettings } from "@/lib/defaults";
+import { forgetPushDevice } from "@/lib/push/client";
 import { localCollection, localDocument, removeKey, STORAGE_KEYS } from "@/lib/storage/repository";
 import type { Hunt, Settings, Stand } from "@/lib/types";
 
@@ -96,6 +97,7 @@ export async function deleteHunt(id: string) {
 }
 
 export async function clearLocalData() {
+  await forgetPushDevice().catch(() => undefined);
   removeKey(STORAGE_KEYS.settings);
   removeKey(STORAGE_KEYS.stands);
   removeKey(STORAGE_KEYS.hunts);

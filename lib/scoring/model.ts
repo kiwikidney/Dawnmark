@@ -70,6 +70,36 @@ export const SCORE_THRESHOLDS = {
   fair: 46,
 } as const;
 
+/**
+ * Same cutoffs `scoreWeather` uses for a cold-front push and a moving barometer.
+ * Alert selection imports these so a push cannot invent a second definition.
+ */
+export const WEATHER_FRONT = {
+  /** °F colder than the same hour yesterday. The model calls this a cold-front push. */
+  coldFrontDropF: 14,
+  /** °F colder than yesterday. A push needs this plus a real pressure change. */
+  notableDropF: 8,
+  /** hPa the barometer fell over 24 hours in the post-front pattern. */
+  postFrontFallHpa: 3,
+  /** hPa rise over 3 hours that completes the post-front pattern. */
+  postFrontRiseHpa: 0.6,
+  /** hPa rise over 3 hours that counts on its own. */
+  rising3hHpa: 1,
+  /** hPa fall over 3 hours. Deer often move ahead of that front. */
+  falling3hHpa: 1,
+} as const;
+
+export type PressurePattern = "post-front" | "rising" | "falling";
+
+/** The pressure branches inside `scoreWeather`, in the same order. */
+export function classifyPressure(delta3h: number | null, delta24h: number | null): PressurePattern | null {
+  if (delta3h == null || delta24h == null) return null;
+  if (delta24h <= -WEATHER_FRONT.postFrontFallHpa && delta3h >= WEATHER_FRONT.postFrontRiseHpa) return "post-front";
+  if (delta3h >= WEATHER_FRONT.rising3hHpa) return "rising";
+  if (delta3h <= -WEATHER_FRONT.falling3hHpa) return "falling";
+  return null;
+}
+
 export const SOLUNAR = {
   /** Major period is the classical ~2 hours around moon overhead and moon underfoot. */
   majorHalfMinutes: 60,
@@ -197,13 +227,13 @@ export function scoreWeather(sample: WeatherSample): { score: number; parts: Wea
 
   if (sample.temp24hAgo != null) {
     const drop = sample.temp24hAgo - sample.tempF;
-    if (drop >= 14) {
+    if (drop >= WEATHER_FRONT.coldFrontDropF) {
       parts.push({
         id: "front",
         delta: 18,
         detail: `Temperature is down ${Math.round(drop)}° from yesterday. That is a cold-front push.`,
       });
-    } else if (drop >= 8) {
+    } else if (drop >= WEATHER_FRONT.notableDropF) {
       parts.push({
         id: "front",
         delta: 12,
@@ -267,19 +297,20 @@ export function scoreWeather(sample: WeatherSample): { score: number; parts: Wea
   }
 
   if (sample.pressureDelta24h != null && sample.pressureDelta3h != null) {
-    if (sample.pressureDelta24h <= -3 && sample.pressureDelta3h >= 0.6) {
+    const pressure = classifyPressure(sample.pressureDelta3h, sample.pressureDelta24h);
+    if (pressure === "post-front") {
       parts.push({
         id: "pressure",
         delta: 16,
         detail: `The barometer fell ${Math.abs(sample.pressureDelta24h).toFixed(1)} hPa over the last day and is rising now. That is the post-front pattern.`,
       });
-    } else if (sample.pressureDelta3h >= 1) {
+    } else if (pressure === "rising") {
       parts.push({
         id: "pressure",
         delta: 10,
         detail: `Pressure is rising (${sample.pressureDelta3h.toFixed(1)} hPa over 3 hours).`,
       });
-    } else if (sample.pressureDelta3h <= -1) {
+    } else if (pressure === "falling") {
       parts.push({
         id: "pressure",
         delta: 8,

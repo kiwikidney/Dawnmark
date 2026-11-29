@@ -8,6 +8,7 @@ import { BootScreen } from "@/components/boot-screen";
 import { ForecastProvider } from "@/components/forecast-provider";
 import { LocationDialog } from "@/components/location-dialog";
 import { Wordmark } from "@/components/wordmark";
+import { schedulePushSync } from "@/lib/push/client";
 import { getServerSnapshot, getSnapshot, subscribe, whenHydrated } from "@/lib/store";
 import { cn } from "cn";
 
@@ -49,6 +50,10 @@ function ReadyShell({ children }: { children: React.ReactNode }) {
       // Install still works from the manifest if the worker fails.
     });
   }, []);
+
+  useEffect(() => {
+    return schedulePushSync(app.settings);
+  }, [app.settings]);
 
   return (
     <ForecastProvider settings={app.settings}>

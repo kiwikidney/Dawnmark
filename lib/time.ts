@@ -115,6 +115,16 @@ export function formatHourTick(date: Date, timeZone: string): string {
   }).format(date);
 }
 
+const SHORT_WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
+
+/** 0 = Sunday … 6 = Saturday, for a calendar date in `timeZone`. */
+export function weekdayIndex(iso: string, timeZone: string): number {
+  const noon = zonedTimeToUtc({ ...parseISODate(iso), hour: 12, minute: 0 }, timeZone);
+  const label = formatWeekday(noon, timeZone, "short");
+  const index = SHORT_WEEKDAYS.indexOf(label as (typeof SHORT_WEEKDAYS)[number]);
+  return index >= 0 ? index : 0;
+}
+
 export function formatWeekday(date: Date, timeZone: string, width: "short" | "long" = "short"): string {
   return new Intl.DateTimeFormat("en-US", { timeZone, weekday: width }).format(date);
 }
